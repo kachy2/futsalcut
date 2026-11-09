@@ -32,9 +32,15 @@ without re-encoding**.
 Evaluation: [docs/g1_report.md](docs/g1_report.md) · Algorithm contract: [docs/algorithms.md](docs/algorithms.md)
 
 ## Status
-Early release. It has been evaluated on **one** 12-minute 4K H.264 futsal recording from a tripod-mounted Android phone:
-all 7 episodes of 3 s or longer were kept, with about 0.9 F1 per second of footage ([report](docs/g1_report.md)).
-Other cameras and angles, HEVC (iPhone) and full 1–2 hour games are still being validated, so please
+Early release. It was built on one 12-minute 4K H.264 recording from a tripod-mounted Android phone: all 7 episodes of 3 s or
+longer were kept, with about 0.95 F1 per second of footage ([report](docs/g1_report.md)). That recording also fixed the model's
+constants, so the figure is optimistic.
+
+On three more recordings (other days and camera positions, 25 minutes each, 1080p with a keyframe every 5.3 s) the default
+setting kept far more than the play: F1 0.67 / 0.72 / 0.25 when "keep" means 2+ players in the camera-side zone, 0.93 / 0.83 /
+0.25 when the whole camera-side half counts ([P4 report](docs/p4_report.md)). Fit a new video with **Quick calibration** (10
+questions; in a simulation with eye labels as the answers it raised the first two to 0.83 / 0.89), and check the kept scenes
+before you save. Other cameras and angles, HEVC (iPhone) and full 1–2 hour games are still being validated, so please
 [tell us how it went](docs/testing.md) (the app's diagnostics are enough; no video needed).
 
 ## Browser support

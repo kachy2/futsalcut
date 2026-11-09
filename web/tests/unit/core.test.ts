@@ -82,6 +82,47 @@ describe('ensemble (twin of python tests/test_ensemble.py)', () => {
     expect(r.name).toBe('b');
     expect([r.agree, r.total]).toEqual([5, 5]);
   });
+  it('disagree strategy asks where the scorers disagree most', () => {
+    const t = Array.from({ length: 300 }, (_, i) => i);
+    const a = t.map((v) => (v < 150 ? 0.9 : 0.1));
+    const b = t.map((v) => (v >= 100 && v < 200 ? 0.1 : 0.5));
+    const q = pickQuestions({ a, b }, t, 3, 20, undefined, 'disagree');
+    expect(q.length).toBe(3);
+    expect(q.some((i) => i >= 100 && i < 150)).toBe(true);
+  });
+  it('spread questions cover the score range even when the model saturates; thresholds live on the logit scale', () => {
+    let seed = 7; // small deterministic generator (the python test uses numpy's)
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+    const n = 600;
+    const t = Array.from({ length: n }, (_, i) => i);
+    const z = t.map(() => (rnd() < 0.4 ? 9 + gauss() : 5 + gauss()));
+    const p = z.map((v) => 1 / (1 + Math.exp(-v)));
+    expect(p.filter((v) => v > 0.95).length / n).toBeGreaterThan(0.95);
+    const q = pickQuestions({ ensemble: p }, t, 10, 20);
+    expect(q.length).toBe(10);
+    for (let i = 1; i < q.length; i++) expect(q[i] - q[i - 1]).toBeGreaterThanOrEqual(20);
+    const zs = q.map((i) => z[i]).sort((a, b) => a - b);
+    const sorted = z.slice().sort((a, b) => a - b);
+    expect(zs[0]).toBeLessThan(sorted[Math.floor(n * 0.25)]);
+    expect(zs[zs.length - 1]).toBeGreaterThan(sorted[Math.floor(n * 0.75)]);
+    const answers = new Map(q.map((i) => [i, z[i] > 7] as [number, boolean]));
+    const r = quickCalibrate({ ensemble: p }, answers);
+    expect(r.name).toBe('ensemble');
+    const zt = Math.log(r.threshold / (1 - r.threshold));
+    expect(zt).toBeGreaterThan(5);
+    expect(zt).toBeLessThan(9);
+  });
+  it('spread questions respect the exclusion mask and are deterministic', () => {
+    const t = Array.from({ length: 400 }, (_, i) => i);
+    const p = t.map((i) => 0.01 + (0.98 * i) / 399);
+    const exclude = t.map((i) => i % 2 === 0);
+    const q1 = pickQuestions({ ensemble: p }, t, 8, 20, exclude);
+    const q2 = pickQuestions({ ensemble: p }, t, 8, 20, exclude);
+    expect(q1).toEqual(q2);
+    expect(q1.length).toBe(8);
+    expect(q1.every((i) => !exclude[i])).toBe(true);
+  });
 });
 
 import { decodeEta, itemEta } from '../../src/core/progress';

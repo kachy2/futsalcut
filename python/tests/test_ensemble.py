@@ -35,3 +35,43 @@ def test_questions_are_spread_and_quick_calibration_follows_answers():
     answers = {i: bool(t[i] >= 150) for i in q}  # the user agrees with b
     name, thr = quick_calibrate({"a": a, "b": b}, answers, default="a")
     assert name == "b"
+
+
+def test_disagree_strategy_asks_where_the_scorers_disagree_most():
+    t = np.arange(300, dtype=float)
+    a = np.where(t < 150, 0.9, 0.1)
+    b = np.where((t >= 100) & (t < 200), 0.1, 0.5)  # equals a's opposite only between 100 and 150
+    q = pick_questions({"a": a, "b": b}, t, k=3, min_gap_s=20, strategy="disagree")
+    assert len(q) == 3 and min(np.diff(q)) >= 20
+    assert any(100 <= i < 150 for i in q)
+
+
+def test_spread_questions_cover_the_whole_score_range_even_when_the_model_saturates():
+    # a video the model was not fitted on: the ensemble probability is ~1 almost everywhere, but the ranking inside that band still
+    # tells play (higher) from slow play (lower); the questions must not all land at the top
+    rng = np.random.default_rng(3)
+    n = 600
+    t = np.arange(n, dtype=float)
+    z = np.where(rng.random(n) < 0.4, rng.normal(9.0, 1.0, n), rng.normal(5.0, 1.0, n))
+    p = 1 / (1 + np.exp(-z))
+    assert (p > 0.95).mean() > 0.95
+    q = pick_questions({"ensemble": p}, t, k=10, min_gap_s=20)
+    assert len(q) == 10 and min(np.diff(q)) >= 20
+    zq = np.sort(z[q])
+    assert zq[0] < np.percentile(z, 25) and zq[-1] > np.percentile(z, 75)
+    # the answers (play = the high component) are reproduced by a threshold between the two components, found on the logit scale
+    answers = {i: bool(z[i] > 7.0) for i in q}
+    name, thr = quick_calibrate({"ensemble": p}, answers)
+    assert name == "ensemble"
+    zt = np.log(thr / (1 - thr))
+    assert 5.0 < zt < 9.0
+
+
+def test_spread_questions_respect_the_exclusion_mask_and_are_deterministic():
+    t = np.arange(400, dtype=float)
+    p = np.linspace(0.01, 0.99, 400)
+    exclude = np.zeros(400, bool)
+    exclude[::2] = True
+    q1 = pick_questions({"ensemble": p}, t, k=8, min_gap_s=20, exclude=exclude)
+    q2 = pick_questions({"ensemble": p}, t, k=8, min_gap_s=20, exclude=exclude)
+    assert q1 == q2 and len(q1) == 8 and all(not exclude[i] for i in q1)

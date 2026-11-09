@@ -213,6 +213,8 @@
     return { threshold: thr, intervals: select(prob, result.t, thr, post, totalS) };
   });
   const keptS = $derived(keptSeconds(selection.intervals));
+  // the longest median keyframe interval among the files: with more than 4 s between keyframes the keyframe-only analysis is coarse
+  const longGopS = $derived(result ? Math.max(0, ...result.files.map((f) => f.medianGopS)) : 0);
   // read-only hook for automated tests and power users (no effect on the app)
   $effect(() => {
     (window as unknown as { __futsalcut?: unknown }).__futsalcut = {
@@ -391,6 +393,8 @@
           <button class="small" onclick={() => { mode = 'auto'; algo = 'auto'; }}>{t.calUndo}</button></p>
       {/if}
       {#if !selection.intervals.length}<p class="error small" style="margin-top:8px">{t.noScenes}</p>{/if}
+      {#if selection.intervals.length && keptS / Math.max(1, totalS) > 0.6}<p class="small muted" id="kept-most-note" style="margin-top:8px">{t.keptMostHint(Math.round((100 * keptS) / Math.max(1, totalS)))}</p>{/if}
+      {#if longGopS > 4}<p class="small muted" id="long-gop-note" style="margin-top:8px">{t.longGopHint(Math.round(longGopS))}</p>{/if}
     </div>
 
     {#if qcQuestions}
