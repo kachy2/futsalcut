@@ -20,6 +20,11 @@ without re-encoding**.
 3. Review the kept scenes on the timeline; adjust sensitivity or target length if needed.
 4. Click **Save as MP4**.
 
+## Try it with a sample video
+[Download the 3.5-minute sample](https://github.com/kachy2/futsalcut/releases/download/demo-sample-v1/futsalcut-demo-sample.mp4)
+(268 MB, 1080p, no sound), choose it in the app, draw the zone and click **Analyze**. The people in it are anonymized and the
+original recording is not published. If you appear in it and want it removed, open an issue and it will be taken down.
+
 ## How it works
 1. Decode keyframes only (usually 1 per second) with WebCodecs and shrink them to 640-px luma images.
 2. Compare with a ±60 s temporal-median background to find moving people inside the zone; compute
