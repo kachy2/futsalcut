@@ -104,8 +104,8 @@ def pick_questions(probs: dict[str, np.ndarray], t: np.ndarray, k: int = 10, min
     spread (default): for k evenly spaced quantiles of the ensemble's logit (`probs["ensemble"]`, else the
     first scorer) the sample whose logit is nearest to that quantile's value. The answers then cover the
     whole range of the video's own scores, so they bracket the keep/drop boundary wherever the model's
-    scale sits. On three other recordings this raised the F1 reached after ten answers from 0.68 / 0.78 / 0.27
-    to 0.83 / 0.89 / 0.38 (simulation with eye labels as the answers, task-0005, docs/p4_report.md).
+    scale sits. On three other recordings this raised the F1 reached after ten answers from 0.74 / 0.78 / 0.42
+    to 0.92 / 0.82 / 0.53 (simulation with eye labels as the answers, task-0005, docs/p4_report.md).
     disagree: where the calibrated scorers disagree most (std of the probabilities, then closeness of
     their mean to 0.5), the first design; on a video where every scorer saturates it asks about samples
     that say nothing about the boundary.
